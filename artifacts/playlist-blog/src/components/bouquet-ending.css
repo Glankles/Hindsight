@@ -1,0 +1,94 @@
+.bouquet-ending {
+  --bouquet-ink: #293b33;
+  --bouquet-muted: #68766c;
+  display: flex;
+  min-height: min(780px, 92dvh);
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(22px, 5vh, 54px) 20px 34px;
+  color: var(--bouquet-ink);
+  text-align: center;
+}
+
+.bouquet-ending__art {
+  position: relative;
+  width: min(100%, 760px);
+  height: clamp(340px, 66vh, 610px);
+}
+
+.bouquet-ending__canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.bouquet-ending__message {
+  margin: -2px 0 18px;
+  color: #a55473;
+  font: italic clamp(30px, 5vw, 43px)/1.1 var(--app-font-serif, Georgia, serif);
+  letter-spacing: -.025em;
+}
+
+.bouquet-ending__restart {
+  display: inline-flex;
+  min-height: 45px;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 0 17px;
+  border: 1px solid color-mix(in srgb, var(--bouquet-ink), transparent 62%);
+  background: transparent;
+  color: var(--bouquet-ink);
+  cursor: pointer;
+  font: 10px var(--app-font-mono, monospace);
+  letter-spacing: .11em;
+  text-transform: uppercase;
+  transition: transform .2s ease, background-color .2s ease, border-color .2s ease;
+}
+
+.bouquet-ending__restart span:first-child {
+  color: #a55473;
+  font-size: 17px;
+  line-height: 1;
+}
+
+.bouquet-ending__restart:hover {
+  transform: translateY(-2px);
+  border-color: #a55473;
+  background: color-mix(in srgb, #a55473, transparent 92%);
+}
+
+.bouquet-ending__restart:focus-visible {
+  outline: 2px solid #a55473;
+  outline-offset: 4px;
+}
+
+.bouquet-ending__sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+
+@media (max-width: 560px) {
+  .bouquet-ending {
+    min-height: 78dvh;
+    padding-inline: 12px;
+  }
+
+  .bouquet-ending__art {
+    width: 100%;
+    height: min(66vh, 510px);
+    min-height: 315px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bouquet-ending__restart {
+    transition: none;
+  }
+}

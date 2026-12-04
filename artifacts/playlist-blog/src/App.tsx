@@ -5,7 +5,8 @@ import { ErrorBoundary } from '@/components/error-boundary';
 import { Toaster } from '@/components/ui/toaster';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import NotFound from '@/pages/not-found';
-import { ArrowLeft, ArrowRight, AudioLines, Check, Headphones, Menu, Pause, Play, RotateCcw, X } from 'lucide-react';
+import BouquetEnding from '@/components/BouquetEnding';
+import { ArrowLeft, ArrowRight, AudioLines, Check, Headphones, Menu, Pause, Play, X } from 'lucide-react';
 import { tracks } from '@/data/tracks';
 import { Route, Switch, useLocation, Router as WouterRouter } from 'wouter';
 
@@ -21,6 +22,7 @@ function Home() {
   const [mode, setMode] = useState<Mode>('guided');
   const [activeIndex, setActiveIndex] = useState(0);
   const [started, setStarted] = useState(false);
+  const [showEnding, setShowEnding] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [duration, setDuration] = useState(0);
@@ -63,12 +65,14 @@ function Home() {
     setActiveIndex(index);
     setMode('guided');
     setStarted(true);
+    setShowEnding(false);
   };
   const selectExploreTrack = (index: number) => {
     setActiveIndex(index);
     setMode('explore');
     setStarted(true);
     setDrawerOpen(false);
+    setShowEnding(false);
   };
   const togglePlayback = async () => {
     if (!currentTrack.audioUrl) {
@@ -93,8 +97,25 @@ function Home() {
     audio.currentTime = nextTime;
     setCurrentTime(nextTime);
   };
-  const advance = () => setActiveIndex((index) => Math.min(index + 1, tracks.length - 1));
+  const advance = () => {
+    if (activeIndex >= tracks.length - 1) {
+      audioRef.current?.pause();
+      setPlaying(false);
+      setShowEnding(true);
+      return;
+    }
+    setActiveIndex((index) => Math.min(index + 1, tracks.length - 1));
+  };
   const goBack = () => setActiveIndex((index) => Math.max(index - 1, 0));
+  const returnToBeginning = () => {
+    audioRef.current?.pause();
+    setPlaying(false);
+    setMode('guided');
+    setActiveIndex(0);
+    setStarted(false);
+    setShowEnding(false);
+    setDrawerOpen(false);
+  };
   const handleDrop = (event: import('react').DragEvent<HTMLElement>) => {
     event.preventDefault();
     const index = Number(event.dataTransfer.getData('text/track-index'));
@@ -135,16 +156,16 @@ function Home() {
   };
 
   return (
-    <main className="journal-page" style={pageStyle} data-testid="page-music-journal">
-      <header className="topbar">
+    <main className={`journal-page${showEnding ? ' journal-page--ending' : ''}`} style={pageStyle} data-testid="page-music-journal">
+      {!showEnding && <header className="topbar">
         <div className="top-left">
           <button className="menu-button" onClick={() => setDrawerOpen(true)} aria-label="Open playlist" aria-expanded={drawerOpen} data-testid="button-open-playlist"><Menu size={18} /></button>
           <div className="wordmark" data-testid="text-journal-name"><span className="wordmark-mark"><AudioLines size={14} /></span><span>between the tracks</span></div>
         </div>
         <div className="top-note">A private listening letter · one listener</div>
-      </header>
+      </header>}
 
-      <AnimatePresence>
+      {!showEnding && <AnimatePresence>
         {drawerOpen && (
           <>
             <motion.button className="drawer-shade" aria-label="Close playlist" onClick={() => setDrawerOpen(false)} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} data-testid="button-close-playlist-shade" />
@@ -161,36 +182,30 @@ function Home() {
             </motion.aside>
           </>
         )}
-      </AnimatePresence>
+      </AnimatePresence>}
 
-      <div className="page-wrap">
+      <div className={`page-wrap${showEnding ? ' ending-wrap' : ''}`}>
+        {showEnding ? (
+          <BouquetEnding message="for you ♥" onRestart={returnToBeginning} />
+        ) : (
+          <>
         {!started && (
           <section className="opening" aria-labelledby="opening-title" data-testid="section-listening-intro">
             <div className="opening-copy">
               <div className="eyebrow">A little collection, in order</div>
               <h1 id="opening-title">Read between<br /><em>the tracks.</em></h1>
-              <p>A song, a thought, and a little space to listen. Start wherever the needle finds you.</p>
-              <div className="opening-help">DRAG A RECORD TO THE PLAYER — OR CHOOSE ONE BELOW</div>
+              <p>A song, a thought, and a little space to listen. Begin at the first song and follow the playlist in order.</p>
+              <div className="opening-help">DRAG THE TOP RECORD TO THE PLAYER TO BEGIN</div>
             </div>
-            <div className="opening-art" aria-label="Animated flower, record player, and records">
-              <pre className="flower" aria-label="Spinning ASCII flower" data-testid="animation-ascii-flower">{`   .-.
-  (   )
- .-'_'-.
-  '-.-'
-   /|\\
-   \`|'
-  \\ | /
-   \\|/
-    *`}</pre>
+            <div className="opening-art" aria-label="Record player and stack of records">
               <div className="opening-table" onDragOver={(event) => event.preventDefault()} onDrop={handleDrop} data-testid="drop-target-turntable">
-                <div className="record-disc"><span className="disc-label">SIDE<br />A</span></div>
+                <div className="record-disc"><span className="disc-label" style={currentTrack.coverUrl ? { backgroundImage: `url("${currentTrack.coverUrl}")` } : undefined} aria-label="Temporary center label image" /></div>
                 <div className="tonearm"><span className="arm-base" /><span className="arm-bar" /><span className="arm-head" /></div>
-                <span className="opening-caption">A place to begin · drop a record here</span>
               </div>
-              <div className="record-stack" aria-label="Choose a record">
-                {tracks.map((track, index) => (
-                  <button key={track.id} className="stack-record" style={{ left: `${Math.min(index * 18, 54)}px`, bottom: `${Math.min((tracks.length - index - 1) * 2, 8)}px`, zIndex: index + 1, '--record-accent': track.theme.accentColor, ...(track.coverUrl ? { '--record-cover': `url("${track.coverUrl}")` } : {}) } as CSSProperties} draggable onDragStart={(event) => event.dataTransfer.setData('text/track-index', String(index))} onClick={() => beginGuided(index)} aria-label={`Start guided listening with ${track.title}`} title={`Start with ${track.title}`} data-number={String(index + 1).padStart(2, '0')} data-testid={`button-start-track-${track.id}`} />
-                ))}
+              <div className="record-stack" aria-label="Drag the top record to start Guided mode">
+                <span className="stack-record stack-record--back" aria-hidden="true" />
+                <span className="stack-record stack-record--middle" aria-hidden="true" />
+                <button className="stack-record stack-record--top" style={{ '--record-accent': currentTrack.theme.accentColor, ...(currentTrack.coverUrl ? { '--record-cover': `url("${currentTrack.coverUrl}")` } : {}) } as CSSProperties} draggable onDragStart={(event) => event.dataTransfer.setData('text/track-index', '0')} onClick={() => beginGuided(0)} aria-label="Start Guided mode from the first song" title="Start from the first song" data-number="01" data-testid="button-start-track-first" />
               </div>
             </div>
           </section>
@@ -237,23 +252,23 @@ function Home() {
                 <div className="letter-actions">
                   {mode === 'guided' ? (
                     <>
-                      <button className="continue-button" onClick={() => activeIndex === tracks.length - 1 ? setStarted(false) : advance()} data-testid="button-next-chapter">{activeIndex === tracks.length - 1 ? <>Finish this letter <Check size={14} /></> : <>Continue to the next song <ArrowRight size={14} /></>}</button>
+                      <button className="continue-button" onClick={advance} data-testid="button-next-chapter">{activeIndex === tracks.length - 1 ? <>Finish this letter <Check size={14} /></> : <>Continue to the next song <ArrowRight size={14} /></>}</button>
                       <span className="progress-note">{activeIndex + 1} of {tracks.length} · original order</span>
                     </>
                   ) : (
                     <>
                       <button className="continue-button" onClick={goBack} disabled={activeIndex === 0} data-testid="button-previous-track"><ArrowLeft size={14} /> Previous</button>
-                      <button className="continue-button" onClick={advance} disabled={activeIndex === tracks.length - 1} data-testid="button-next-track">Next <ArrowRight size={14} /></button>
+                      <button className="continue-button" onClick={advance} data-testid="button-next-track">{activeIndex === tracks.length - 1 ? <>Finish this letter <Check size={14} /></> : <>Next <ArrowRight size={14} /></>}</button>
                       <button className="return-button" onClick={() => setMode('guided')} data-testid="button-return-guided"><Headphones size={14} /> Return to Guided</button>
                     </>
                   )}
                 </div>
-                {mode === 'guided' && activeIndex === tracks.length - 1 && <div className="finished" aria-live="polite" data-testid="status-guided-finished"><h2>The last note.</h2><p className="paragraph">That’s the whole letter. Take a moment with the songs; you can always begin again.</p><button className="return-button" onClick={() => { setActiveIndex(0); setStarted(true); }} data-testid="button-restart"><RotateCcw size={14} /> Start from the beginning</button></div>}
               </article>
             </motion.section>
           )}
         </AnimatePresence>
-        <div className="footer-note">Made for one listener · kept between the lines</div>
+          </>
+        )}
       </div>
     </main>
   );

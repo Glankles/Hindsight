@@ -49,18 +49,17 @@ button:focus-visible,[tabindex="0"]:focus-visible { outline:2px solid var(--albu
 .opening p { color:rgba(40,60,51,.72);font:19px/1.55 var(--app-font-serif);max-width:390px; }
 .opening-help { font:10px var(--app-font-mono);letter-spacing:.09em;color:rgba(40,60,51,.62);margin-top:28px; }
 .opening-art { position:relative;min-height:345px;display:grid;place-items:center; }
-.flower { position:absolute;top:2px;right:0;z-index:2;white-space:pre;font:13px/1.05 var(--app-font-mono);color:var(--album-accent-color);text-align:center;animation:flower-turn 8s steps(4,end) infinite; }
-@keyframes flower-turn { to { transform:rotate(360deg); } }
 .record-stack { position:absolute;left:1%;bottom:1%;display:flex;align-items:flex-end;height:150px; }
 .stack-record { width:120px;height:120px;border-radius:50%;position:absolute;bottom:0;border:1px solid rgba(255,255,255,.26);background:repeating-radial-gradient(circle at center,#343a37 0 1px,#222a27 2px 4px,#333a36 5px 6px);box-shadow:0 12px 24px #31413928;cursor:grab;transition:transform .3s; }
-.stack-record { transform:translateY(0); }
-.stack-record:hover { transform:translate(0,-22px);z-index:2; }
+.stack-record--back { left:0;bottom:8px;z-index:1;pointer-events:none; }
+.stack-record--middle { left:17px;bottom:4px;z-index:2;pointer-events:none; }
+.stack-record--top { left:34px;bottom:0;z-index:3;transform:translateY(0); }
+.stack-record--top:hover { transform:translateY(-18px); }
 .stack-record::after { content:attr(data-number);position:absolute;inset:40%;display:grid;place-items:center;border-radius:50%;background:var(--record-accent,var(--album-accent-color));background-image:var(--record-cover,none);background-size:cover;background-position:center;font:9px var(--app-font-mono);color:#fff4dd; }
 .opening-table { width:min(370px,78%);height:238px;background:linear-gradient(145deg,#38564b,#23382f);border-radius:5px;box-shadow:0 22px 40px #273c322c;position:relative;display:grid;place-items:center; }
 .opening-table::before { content:"";position:absolute;inset:13px;border:1px solid #ffffff28;border-radius:2px; }
 .opening-table .record-disc { width:190px;height:190px; }
 .opening-table .tonearm { right:20px;top:30px; }
-.opening-caption { position:absolute;bottom:21px;left:22px;color:#e8dec8;font:9px var(--app-font-mono);letter-spacing:.16em;text-transform:uppercase; }
 .layout { display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr);gap:clamp(44px,7vw,120px);align-items:start;max-width:1180px;margin:0 auto; }
 .player-column { position:sticky;top:24px; }
 .player-heading { display:flex;justify-content:space-between;align-items:center;margin:0 0 14px; }
@@ -118,9 +117,9 @@ button:focus-visible,[tabindex="0"]:focus-visible { outline:2px solid var(--albu
 .drawer-number { color:var(--album-accent-color);font:10px var(--app-font-mono); }
 .drawer-track strong { display:block;font:20px var(--app-font-serif);font-weight:400; }
 .drawer-track small { display:block;color:#718078;font-size:10px;margin-top:3px; }
-.finished { text-align:center;padding:65px 20px; }
-.finished h2 { font:clamp(48px,7vw,78px)/.95 var(--app-font-serif);font-weight:400; }
-.footer-note { text-align:center;margin-top:55px;color:rgba(40,60,51,.55);font:9px var(--app-font-mono);letter-spacing:.15em;text-transform:uppercase; }
+.journal-page--ending { min-height:100dvh;background:#20232d;color:#f1e8d8; }
+.journal-page--ending .bouquet-ending { min-height:calc(100dvh - 24px);--bouquet-ink:#f1e8d8;--bouquet-muted:#c9c0b5; }
+.ending-wrap { width:100%;max-width:none;min-height:100dvh;margin:0;padding:12px 16px;display:grid;place-items:center; }
 @media(max-width:850px) {
  .topbar,.page-wrap { width:calc(100% - 44px); }
  .layout { gap:34px; }
@@ -142,7 +141,6 @@ button:focus-visible,[tabindex="0"]:focus-visible { outline:2px solid var(--albu
  .opening-table .record-disc { width:160px; }
  .stack-record { width:92px;height:92px; }
  .record-stack { height:108px;left:0; }
- .flower { top:0;right:8%;font-size:11px; }
  .layout { grid-template-columns:1fr;gap:24px; }
  .player-column { position:relative;top:auto; }
  .turntable { aspect-ratio:1.25/1;min-height:250px; }
