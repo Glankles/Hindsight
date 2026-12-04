@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "Playlist Blog"
+description = "A personal listening journal for one dedicated reader, pairing a curated playlist with a paragraph for each song and offering guided or free exploration."
+version = "1.0.0"
+id = "artifacts/playlist-blog"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 21961
+
+[services.development]
+run = "pnpm --filter @workspace/playlist-blog run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/playlist-blog", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/playlist-blog/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "21961"
+BASE_PATH = "/"
