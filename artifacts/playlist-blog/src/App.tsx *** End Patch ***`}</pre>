@@ -1,0 +1,96 @@
+              <div className="opening-table" onDragOver={(event) => event.preventDefault()} onDrop={handleDrop} data-testid="drop-target-turntable">
+                <div className="record-disc"><span className="disc-label">SIDE<br />A</span></div>
+                <div className="tonearm"><span className="arm-base" /><span className="arm-bar" /><span className="arm-head" /></div>
+                <span className="opening-caption">A place to begin · drop a record here</span>
+              </div>
+              <div className="record-stack" aria-label="Choose a record">
+                {tracks.map((track, index) => (
+                  <button key={track.id} className="stack-record" draggable onDragStart={(event) => event.dataTransfer.setData('text/track-index', String(index))} onClick={() => beginGuided(index)} aria-label={`Start guided listening with ${track.title}`} title={`Start with ${track.title}`} data-number={String(index + 1).padStart(2, '0')} data-testid={`button-start-track-${track.id}`} />
+                ))}
+              </div>
+            </div>
+          </section>
+        )}
+
+        <AnimatePresence mode="wait">
+          {started && (
+            <motion.section className="layout" key={`${mode}-${currentTrack.id}`} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: .3, ease: [0.22, 1, .36, 1] }} data-testid="section-listening-layout">
+              <aside className="player-column" aria-label="Record player">
+                <div className="player-heading"><span className="mono">Turntable · Side A</span><span className="mono">{String(activeIndex + 1).padStart(2, '0')} / {String(tracks.length).padStart(2, '0')}</span></div>
+                <div className="turntable" onDragOver={(event) => event.preventDefault()} onDrop={handleDrop} data-testid={`player-track-${currentTrack.id}`}>
+                  <div className="platter">
+                    <button className={`record-disc ${playing ? 'spinning' : ''}`} onClick={togglePlayback} disabled={!currentTrack.audioUrl} aria-label={playing ? `Pause ${currentTrack.title}` : `Play ${currentTrack.title}`} aria-pressed={playing} data-testid={`button-vinyl-${currentTrack.id}`}>
+                      <span className="disc-label">{currentTrack.title}</span><span className="spindle" />
+                    </button>
+                  </div>
+                  <div className={`tonearm ${playing ? 'playing' : ''}`} aria-hidden="true"><span className="arm-base" /><span className="arm-bar" /><span className="arm-head" /></div>
+                  <button className="arm-control" onClick={togglePlayback} onPointerDown={(event) => { event.currentTarget.setPointerCapture(event.pointerId); seekFromPointer(event); }} onPointerMove={(event) => { if (event.buttons > 0) seekFromPointer(event); }} aria-label="Drag tonearm to seek, or press to play and pause" disabled={!currentTrack.audioUrl || duration === 0} data-testid={`button-tonearm-${currentTrack.id}`} />
+                </div>
+                <div className="player-controls">
+                  <button className="play-button" onClick={togglePlayback} disabled={!currentTrack.audioUrl} aria-label={playing ? 'Pause audio' : 'Play audio'} data-testid={`button-play-pause-${currentTrack.id}`}>{playing ? <Pause size={14} /> : <Play size={14} />}{playing ? 'Pause record' : 'Play record'}</button>
+                  <div className="time-control">
+                    <span className="time-popup" data-testid={`text-audio-time-${currentTrack.id}`}>{formatTime(currentTime)} / {duration ? formatTime(duration) : '—:—'}</span>
+                    <input className="time-range" type="range" min={0} max={duration || 1} step={0.1} value={Math.min(currentTime, duration || 1)} onChange={(event) => seekTo(Number(event.target.value))} aria-label="Seek audio" disabled={!currentTrack.audioUrl || duration === 0} data-testid={`input-seek-${currentTrack.id}`} />
+                  </div>
+                </div>
+                <div className="player-status" role="status" aria-live="polite" data-testid={`status-audio-${currentTrack.id}`}>
+                  {!currentTrack.audioUrl ? 'No audio file attached — this demo track is silent.' : audioError || (playing ? 'Now playing from the original audio file.' : 'Ready when you are.')}
+                </div>
+                {currentTrack.audioUrl && <audio ref={audioRef} src={currentTrack.audioUrl} preload="metadata" onLoadedMetadata={(event) => setDuration(event.currentTarget.duration)} onDurationChange={(event) => setDuration(event.currentTarget.duration)} onTimeUpdate={(event) => setCurrentTime(event.currentTarget.currentTime)} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)} onError={() => { setPlaying(false); setAudioError('The audio file could not be loaded. Check its direct URL and format.'); }} data-testid={`audio-track-${currentTrack.id}`} />}
+              </aside>
+
+              <article className="track-writing" aria-live="polite">
+                <div className="chapter-meta"><span>{mode === 'guided' ? `Guided · Chapter ${String(activeIndex + 1).padStart(2, '0')}` : `Explore · Track ${String(activeIndex + 1).padStart(2, '0')}`}</span><span className="chapter-rule" /><span>{mode === 'guided' ? 'In sequence' : 'At your own pace'}</span></div>
+                <h2 className="song-title" data-testid={`text-track-title-${currentTrack.id}`}>{currentTrack.title}</h2>
+                <p className="song-artist" data-testid={`text-track-artist-${currentTrack.id}`}>{currentTrack.artist}</p>
+                <span className="demo-label">Replaceable demo note</span>
+                <div className="paragraphs" data-testid={`text-track-note-${currentTrack.id}`}>
+                  {currentTrack.paragraphs.map((paragraph, index) => <p className="paragraph" key={`${currentTrack.id}-paragraph-${index}`}>{paragraph}</p>)}
+                </div>
+                {currentTrack.imageSlots.length > 0 && <div className="image-slots" aria-label="Optional track images" data-testid={`images-track-${currentTrack.id}`}>
+                  {currentTrack.imageSlots.map((slot, index) => <div className="image-slot" key={`${currentTrack.id}-image-${index}`} data-testid={`image-slot-${currentTrack.id}-${index + 1}`}>{slot.src ? <img src={slot.src} alt={slot.alt || `Image ${index + 1} for ${currentTrack.title}`} /> : <span>Image space · {String(index + 1).padStart(2, '0')}</span>}</div>)}
+                </div>}
+                <div className="letter-actions">
+                  {mode === 'guided' ? (
+                    <>
+                      <button className="continue-button" onClick={() => activeIndex === tracks.length - 1 ? setStarted(false) : advance()} data-testid="button-next-chapter">{activeIndex === tracks.length - 1 ? <>Finish this letter <Check size={14} /></> : <>Continue to the next song <ArrowRight size={14} /></>}</button>
+                      <span className="progress-note">{activeIndex + 1} of {tracks.length} · original order</span>
+                    </>
+                  ) : (
+                    <>
+                      <button className="continue-button" onClick={goBack} disabled={activeIndex === 0} data-testid="button-previous-track"><ArrowLeft size={14} /> Previous</button>
+                      <button className="continue-button" onClick={advance} disabled={activeIndex === tracks.length - 1} data-testid="button-next-track">Next <ArrowRight size={14} /></button>
+                      <button className="return-button" onClick={() => setMode('guided')} data-testid="button-return-guided"><Headphones size={14} /> Return to Guided</button>
+                    </>
+                  )}
+                </div>
+                {mode === 'guided' && activeIndex === tracks.length - 1 && <div className="finished" aria-live="polite" data-testid="status-guided-finished"><h2>The last note.</h2><p className="paragraph">That’s the whole letter. Take a moment with the songs; you can always begin again.</p><button className="return-button" onClick={() => { setActiveIndex(0); setStarted(true); }} data-testid="button-restart"><RotateCcw size={14} /> Start from the beginning</button></div>}
+              </article>
+            </motion.section>
+          )}
+        </AnimatePresence>
+        <div className="footer-note">Made for one listener · kept between the lines</div>
+      </div>
+    </main>
+  );
+}
+
+function RoutedErrorBoundary({ children }: { children: ReactNode }) {
+  const [location] = useLocation();
+  return <ErrorBoundary resetKey={location}>{children}</ErrorBoundary>;
+}
+
+function App() {
+  return (
+    <QueryClientProvider client={queryClient}>
+      <TooltipProvider>
+        <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, '')}>
+          <RoutedErrorBoundary><Switch><Route path="/" component={Home} /><Route component={NotFound} /></Switch></RoutedErrorBoundary>
+        </WouterRouter>
+        <Toaster />
+      </TooltipProvider>
+    </QueryClientProvider>
+  );
+}
+
+export default App;

@@ -1,0 +1,1 @@
+- [Playlist journal scope](playlist-journal-scope.md) — the experience is dedicated to one recipient; real tracks and writing will come from the user.
